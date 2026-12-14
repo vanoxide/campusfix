@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusFix - Requests</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">CampusFix</a>
+    <nav>
+      <a href="index.html">Requests</a>
+      <a href="new.html">Report a Problem</a>
+      <a href="login.html" id="auth-link">Admin Login</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Maintenance Requests</h1>
+
+    <!-- Search and filters (J1) -->
+    <div class="filters">
+      <input type="text" id="search" placeholder="Search e.g. projector">
+
+      <select id="building">
+        <option value="">All buildings</option>
+        <option value="A">Building A</option>
+        <option value="B">Building B</option>
+        <option value="C">Building C</option>
+        <option value="D">Building D</option>
+      </select>
+
+      <select id="category">
+        <option value="">All categories</option>
+        <option>Electrical</option>
+        <option>IT/AV</option>
+        <option>Furniture</option>
+        <option>Plumbing</option>
+        <option>Other</option>
+      </select>
+
+      <select id="status">
+        <option value="">All statuses</option>
+        <option value="open">Open</option>
+        <option value="in-progress">In Progress</option>
+        <option value="resolved">Resolved</option>
+      </select>
+    </div>
+
+    <!-- The cards are added here by list.js -->
+    <div id="request-list" class="card-grid"></div>
+    <p id="empty" class="empty hidden">No requests found.</p>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/list.js"></script>
+</body>
+</html>

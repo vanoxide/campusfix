@@ -1,0 +1,7 @@
+node_modules/
+campusfix.db
+*.db-journal
+*.pdf
+*.zip
+DISCUSSION_GUIDE.md
+CampusFix_GitHub_Link.txt

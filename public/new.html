@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusFix - Report a Problem</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">CampusFix</a>
+    <nav>
+      <a href="index.html">Requests</a>
+      <a href="new.html">Report a Problem</a>
+      <a href="login.html" id="auth-link">Admin Login</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Report a Problem</h1>
+
+    <div id="message" class="message hidden"></div>
+
+    <!-- J2: the form. "novalidate" so the SERVER does the checking. -->
+    <form id="request-form" class="box" novalidate>
+      <div class="form-row">
+        <label for="title">Title</label>
+        <input id="title" name="title" placeholder="e.g. Projector not working">
+        <span class="error" id="error-title"></span>
+      </div>
+
+      <div class="form-row">
+        <label for="building">Building</label>
+        <select id="building" name="building">
+          <option value="">-- choose --</option>
+          <option value="A">Building A</option>
+          <option value="B">Building B</option>
+          <option value="C">Building C</option>
+          <option value="D">Building D</option>
+        </select>
+        <span class="error" id="error-building"></span>
+      </div>
+
+      <div class="form-row">
+        <label for="room">Room number</label>
+        <input id="room" name="room" placeholder="e.g. B204">
+        <span class="error" id="error-room"></span>
+      </div>
+
+      <div class="form-row">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">-- choose --</option>
+          <option>Electrical</option>
+          <option>IT/AV</option>
+          <option>Furniture</option>
+          <option>Plumbing</option>
+          <option>Other</option>
+        </select>
+        <span class="error" id="error-category"></span>
+      </div>
+
+      <div class="form-row">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="4" placeholder="Describe the problem"></textarea>
+        <span class="error" id="error-description"></span>
+      </div>
+
+      <div class="form-row">
+        <label for="reporter_name">Your name</label>
+        <input id="reporter_name" name="reporter_name">
+        <span class="error" id="error-reporter_name"></span>
+      </div>
+
+      <div class="form-row">
+        <label for="email">University email</label>
+        <input id="email" name="email" type="email" placeholder="name@msa.edu.eg">
+        <span class="error" id="error-email"></span>
+      </div>
+
+      <button type="submit">Submit Request</button>
+    </form>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/new.js"></script>
+</body>
+</html>
