@@ -7,33 +7,33 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header>
     <a href="index.html" class="logo">CampusFix</a>
-    <nav>
+    <nav aria-label="Main">
       <a href="index.html">Requests</a>
       <a href="new.html">Report a Problem</a>
-      <a href="login.html" id="auth-link">Admin Login</a>
+      <a href="login.html" aria-current="page" id="auth-link">Admin Login</a>
     </nav>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <h1>Facilities Staff Login</h1>
-    <div id="message" class="message hidden"></div>
+    <div id="message" class="message hidden" role="status" tabindex="-1"></div>
 
     <form id="login-form" class="box">
       <div class="form-row">
         <label for="username">Username</label>
-        <input id="username" name="username" required>
+        <input id="username" name="username" autocomplete="username" required>
       </div>
       <div class="form-row">
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" required>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
       </div>
       <button type="submit">Login</button>
     </form>
   </main>
 
-  <script src="js/common.js"></script>
-  <script src="js/login.js"></script>
+  <script type="module" src="js/login.js"></script>
 </body>
 </html>

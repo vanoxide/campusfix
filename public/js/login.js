@@ -1,25 +1,18 @@
 // login.js - admin login form
+import { login } from './api.js';
+import { showMessage, updateNav } from './common.js';
 
-const loginForm = document.getElementById('login-form');
-const messageDiv = document.getElementById('message');
+const form = document.getElementById('login-form');
 
-loginForm.addEventListener('submit', async (event) => {
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  const data = Object.fromEntries(new FormData(loginForm));
-
-  const res = await fetch('/api/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  const result = await res.json();
-
-  if (res.ok) {
-    // Logged in: go back to the requests list
-    window.location.href = 'index.html';
+  const result = await login(Object.fromEntries(new FormData(form)));
+  if (result.ok) {
+    window.location.href = 'index.html';   // logged in: go back to the list
   } else {
-    messageDiv.className = 'message fail';
-    messageDiv.textContent = result.error;
+    showMessage(result.data.error, 'fail');
   }
 });
+
+updateNav();

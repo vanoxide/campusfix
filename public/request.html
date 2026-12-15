@@ -7,16 +7,17 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header>
     <a href="index.html" class="logo">CampusFix</a>
-    <nav>
+    <nav aria-label="Main">
       <a href="index.html">Requests</a>
       <a href="new.html">Report a Problem</a>
       <a href="login.html" id="auth-link">Admin Login</a>
     </nav>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <p><a href="index.html">&larr; Back to all requests</a></p>
 
     <!-- Filled in by request.js -->
@@ -25,26 +26,23 @@
     <!-- J3: only visible when an admin is logged in -->
     <div id="admin-panel" class="box hidden">
       <h2>Update Request (Facilities Staff)</h2>
-      <div id="message" class="message hidden"></div>
+      <div id="message" class="message hidden" role="status" tabindex="-1"></div>
       <form id="update-form">
         <div class="form-row">
           <label for="status">Status</label>
-          <select id="status">
-            <option value="open">Open</option>
-            <option value="in-progress">In Progress</option>
-            <option value="resolved">Resolved</option>
-          </select>
+          <!-- request.js adds only the statuses that are allowed next -->
+          <select id="status"></select>
         </div>
         <div class="form-row">
-          <label for="admin_note">Note</label>
+          <label for="admin_note">Note (required when resolving)</label>
           <textarea id="admin_note" rows="3" maxlength="300" placeholder="e.g. Projector bulb replaced"></textarea>
         </div>
         <button type="submit">Save Changes</button>
+        <button type="button" id="delete-button" class="danger">Delete Request</button>
       </form>
     </div>
   </main>
 
-  <script src="js/common.js"></script>
-  <script src="js/request.js"></script>
+  <script type="module" src="js/request.js"></script>
 </body>
 </html>

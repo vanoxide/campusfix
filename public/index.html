@@ -7,53 +7,68 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header>
     <a href="index.html" class="logo">CampusFix</a>
-    <nav>
-      <a href="index.html">Requests</a>
+    <nav aria-label="Main">
+      <a href="index.html" aria-current="page">Requests</a>
       <a href="new.html">Report a Problem</a>
       <a href="login.html" id="auth-link">Admin Login</a>
     </nav>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <h1>Maintenance Requests</h1>
 
     <!-- Search and filters (J1) -->
-    <div class="filters">
-      <input type="text" id="search" placeholder="Search e.g. projector">
+    <form id="filters" class="filters" role="search">
+      <div class="filter">
+        <label for="search">Search</label>
+        <input type="text" id="search" name="search" placeholder="e.g. projector">
+      </div>
 
-      <select id="building">
-        <option value="">All buildings</option>
-        <option value="A">Building A</option>
-        <option value="B">Building B</option>
-        <option value="C">Building C</option>
-        <option value="D">Building D</option>
-      </select>
+      <div class="filter">
+        <label for="building">Building</label>
+        <select id="building" name="building">
+          <option value="">All buildings</option>
+          <option value="A">Building A</option>
+          <option value="B">Building B</option>
+          <option value="C">Building C</option>
+          <option value="D">Building D</option>
+        </select>
+      </div>
 
-      <select id="category">
-        <option value="">All categories</option>
-        <option>Electrical</option>
-        <option>IT/AV</option>
-        <option>Furniture</option>
-        <option>Plumbing</option>
-        <option>Other</option>
-      </select>
+      <div class="filter">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">All categories</option>
+          <option>Electrical</option>
+          <option>IT/AV</option>
+          <option>Furniture</option>
+          <option>Plumbing</option>
+          <option>Other</option>
+        </select>
+      </div>
 
-      <select id="status">
-        <option value="">All statuses</option>
-        <option value="open">Open</option>
-        <option value="in-progress">In Progress</option>
-        <option value="resolved">Resolved</option>
-      </select>
-    </div>
+      <div class="filter">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All statuses</option>
+          <option value="open">Open</option>
+          <option value="in-progress">In Progress</option>
+          <option value="resolved">Resolved</option>
+        </select>
+      </div>
+    </form>
+
+    <!-- Loading / number of results / "No requests found." / error.
+         role="status" makes screen readers announce the change. -->
+    <p id="list-message" class="list-message" role="status"></p>
 
     <!-- The cards are added here by list.js -->
-    <div id="request-list" class="card-grid"></div>
-    <p id="empty" class="empty hidden">No requests found.</p>
+    <ul id="request-list" class="card-grid"></ul>
   </main>
 
-  <script src="js/common.js"></script>
-  <script src="js/list.js"></script>
+  <script type="module" src="js/list.js"></script>
 </body>
 </html>

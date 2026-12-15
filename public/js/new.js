@@ -1,37 +1,45 @@
 // new.js - J2: send the "Report a Problem" form to the server
+import { createRequest } from './api.js';
+import { showMessage, updateNav } from './common.js';
 
 const form = document.getElementById('request-form');
-const messageDiv = document.getElementById('message');
+const submitButton = form.querySelector('button');
+
+// Put each error next to its field. An empty object clears all errors.
+function showErrors(errors) {
+  for (const span of form.querySelectorAll('.error')) {
+    const field = span.id.replace('error-', '');
+    span.textContent = errors[field] || '';
+    form.elements[field].setAttribute('aria-invalid', field in errors);
+  }
+  // Move the keyboard focus to the first wrong field
+  form.querySelector('[aria-invalid="true"]')?.focus();
+}
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();   // stop the normal page reload
 
-  // Clear old error messages
-  document.querySelectorAll('.error').forEach((span) => (span.textContent = ''));
-  messageDiv.className = 'message hidden';
-
   // Read all form fields into an object: { title: "...", building: "...", ... }
   const data = Object.fromEntries(new FormData(form));
 
-  const res = await fetch('/api/requests', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  const result = await res.json();
+  submitButton.disabled = true;      // a double click must not send two requests
+  const result = await createRequest(data);
+  submitButton.disabled = false;
 
-  if (res.status === 201) {
-    // Success: show the new request number
-    messageDiv.className = 'message success';
-    messageDiv.innerHTML = `Request <strong>#${result.id}</strong> was submitted successfully.
-      <a href="request.html?id=${result.id}">View it</a> or <a href="index.html">see all requests</a>.`;
+  if (result.ok) {
+    showErrors({});
     form.reset();
+    showMessage(`Request #${result.data.id} was submitted successfully. `, 'success');
+    const link = document.createElement('a');
+    link.href = 'request.html?id=' + result.data.id;
+    link.textContent = 'View your request';
+    document.getElementById('message').append(link);
+  } else if (result.data.errors) {
+    showMessage('Please fix the errors below.', 'fail');
+    showErrors(result.data.errors);
   } else {
-    // 400: show each error next to its field
-    for (const field in result.errors) {
-      document.getElementById('error-' + field).textContent = result.errors[field];
-    }
-    messageDiv.className = 'message fail';
-    messageDiv.textContent = 'Please fix the errors below.';
+    showMessage(result.data.error, 'fail');
   }
 });
+
+updateNav();

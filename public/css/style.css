@@ -26,7 +26,7 @@ header .logo { font-size: 22px; font-weight: bold; color: white; text-decoration
 
 nav { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
 nav a { color: white; text-decoration: none; }
-nav a:hover { text-decoration: underline; }
+nav a:hover, nav a[aria-current="page"] { text-decoration: underline; }
 
 main {
   max-width: 1000px;
@@ -41,12 +41,15 @@ main {
   flex-wrap: wrap;
   margin-bottom: 20px;
 }
-.filters input, .filters select { flex: 1; min-width: 150px; }
+.filter { flex: 1; min-width: 150px; display: flex; flex-direction: column; }
+.filter label { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+
+.list-message { color: #555; margin: 0 0 12px; }
 
 input, select, textarea, button {
   font: inherit;
   padding: 8px 10px;
-  border: 1px solid #bbb;
+  border: 1px solid #767676;
   border-radius: 6px;
 }
 
@@ -59,15 +62,34 @@ button, .button {
   display: inline-block;
 }
 button:hover, .button:hover { background: #164a96; }
+button.danger { background: #b81f1f; }
+button.danger:hover { background: #8b0000; }
+
+/* ===== Keyboard users: always show where the focus is ===== */
+a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, button:focus-visible {
+  outline: 3px solid #e09f00;
+  outline-offset: 2px;
+}
+
+/* Hidden until a keyboard user presses Tab */
+.skip-link { position: absolute; left: -999px; background: white; padding: 8px; }
+.skip-link:focus { left: 10px; top: 10px; }
+
+[aria-invalid="true"] { border: 2px solid #b81f1f; }
 
 /* ===== Request cards (Grid) ===== */
 .card-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 15px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .card {
+  height: 100%;
   background: white;
   border-radius: 8px;
   padding: 15px;
@@ -77,7 +99,7 @@ button:hover, .button:hover { background: #164a96; }
   display: block;
 }
 .card:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); }
-.card h3 { margin: 0 0 8px; font-size: 17px; }
+.card h2 { margin: 0 0 8px; font-size: 17px; }
 .card p { margin: 4px 0; font-size: 14px; color: #555; }
 
 /* ===== Status badges ===== */
@@ -89,9 +111,9 @@ button:hover, .button:hover { background: #164a96; }
   font-weight: bold;
   color: white;
 }
-.badge.open        { background: #d62828; }
-.badge.in-progress { background: #f08c00; }
-.badge.resolved    { background: #2a9d8f; }
+.badge.open        { background: #b81f1f; }
+.badge.in-progress { background: #9a5b00; }
+.badge.resolved    { background: #1f766c; }
 
 /* ===== Forms ===== */
 .box {
@@ -104,17 +126,17 @@ button:hover, .button:hover { background: #164a96; }
 
 .form-row { margin-bottom: 14px; display: flex; flex-direction: column; }
 .form-row label { font-weight: bold; margin-bottom: 4px; }
-.error { color: #d62828; font-size: 13px; margin-top: 3px; }
+.error { color: #b81f1f; font-size: 13px; margin-top: 3px; }
 
 .message { padding: 12px; border-radius: 6px; margin-bottom: 15px; }
 .message.success { background: #d8f3dc; color: #1b4332; }
 .message.fail    { background: #ffe5e5; color: #8b0000; }
 
 .details dt { font-weight: bold; margin-top: 10px; }
-.details dd { margin: 3px 0 0; }
+.details dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 
 .hidden { display: none; }
-.empty { text-align: center; color: #777; padding: 30px; }
+.empty { text-align: center; color: #555; padding: 30px; }
 
 /* ===== Responsive: media queries ===== */
 @media (max-width: 800px) {

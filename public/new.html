@@ -7,31 +7,34 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header>
     <a href="index.html" class="logo">CampusFix</a>
-    <nav>
+    <nav aria-label="Main">
       <a href="index.html">Requests</a>
-      <a href="new.html">Report a Problem</a>
+      <a href="new.html" aria-current="page">Report a Problem</a>
       <a href="login.html" id="auth-link">Admin Login</a>
     </nav>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <h1>Report a Problem</h1>
 
-    <div id="message" class="message hidden"></div>
+    <div id="message" class="message hidden" role="status" tabindex="-1"></div>
 
-    <!-- J2: the form. "novalidate" so the SERVER does the checking. -->
+    <!-- J2: the form. "novalidate" turns off the browser checks, so the SERVER does the checking. -->
+    <p>All fields are required.</p>
+
     <form id="request-form" class="box" novalidate>
       <div class="form-row">
         <label for="title">Title</label>
-        <input id="title" name="title" placeholder="e.g. Projector not working">
+        <input id="title" name="title" required aria-describedby="error-title" placeholder="e.g. Projector not working">
         <span class="error" id="error-title"></span>
       </div>
 
       <div class="form-row">
         <label for="building">Building</label>
-        <select id="building" name="building">
+        <select id="building" name="building" required aria-describedby="error-building">
           <option value="">-- choose --</option>
           <option value="A">Building A</option>
           <option value="B">Building B</option>
@@ -43,13 +46,13 @@
 
       <div class="form-row">
         <label for="room">Room number</label>
-        <input id="room" name="room" placeholder="e.g. B204">
+        <input id="room" name="room" required aria-describedby="error-room" placeholder="e.g. B204">
         <span class="error" id="error-room"></span>
       </div>
 
       <div class="form-row">
         <label for="category">Category</label>
-        <select id="category" name="category">
+        <select id="category" name="category" required aria-describedby="error-category">
           <option value="">-- choose --</option>
           <option>Electrical</option>
           <option>IT/AV</option>
@@ -62,19 +65,19 @@
 
       <div class="form-row">
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="4" placeholder="Describe the problem"></textarea>
+        <textarea id="description" name="description" required aria-describedby="error-description" rows="4" placeholder="Describe the problem"></textarea>
         <span class="error" id="error-description"></span>
       </div>
 
       <div class="form-row">
         <label for="reporter_name">Your name</label>
-        <input id="reporter_name" name="reporter_name">
+        <input autocomplete="name" id="reporter_name" name="reporter_name" required aria-describedby="error-reporter_name">
         <span class="error" id="error-reporter_name"></span>
       </div>
 
       <div class="form-row">
         <label for="email">University email</label>
-        <input id="email" name="email" type="email" placeholder="name@msa.edu.eg">
+        <input autocomplete="email" id="email" name="email" required aria-describedby="error-email" type="email" placeholder="name@msa.edu.eg">
         <span class="error" id="error-email"></span>
       </div>
 
@@ -82,7 +85,6 @@
     </form>
   </main>
 
-  <script src="js/common.js"></script>
-  <script src="js/new.js"></script>
+  <script type="module" src="js/new.js"></script>
 </body>
 </html>
