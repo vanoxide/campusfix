@@ -1,26 +1,37 @@
 // server.js
 // The Express server: serves the web pages (public folder) and the REST JSON API.
 
+const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
+const { PORT, SESSION_SECRET } = require('./config');
 const db = require('./db');
+const { cleanText, validateNewRequest, validateUpdate, canChangeStatus } = require('./validation');
 
 const app = express();
-const PORT = 3000;
 
-// Allowed values (the server only accepts these)
-const BUILDINGS = ['A', 'B', 'C', 'D'];
-const CATEGORIES = ['Electrical', 'IT/AV', 'Furniture', 'Plumbing', 'Other'];
-const STATUSES = ['open', 'in-progress', 'resolved'];
+// ---------- Middleware (runs before the routes) ----------
+app.disable('x-powered-by');             // do not tell visitors which framework we use
 
-// ---------- Middleware ----------
-app.use(express.json());                 // read JSON request bodies into req.body
-app.use(express.static('public'));       // serve HTML, CSS and JS files
+app.use((req, res, next) => {            // security headers on every response
+  res.set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
+
+app.use(express.static(path.join(__dirname, 'public')));   // HTML, CSS and JS files
+app.use(express.json({ limit: '10kb' }));                  // read JSON bodies into req.body
+
 app.use(session({                        // remembers who is logged in (cookie)
-  secret: 'campusfix-secret-key',
+  secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
+  cookie: {
+    httpOnly: true,                      // JavaScript cannot read the cookie
+    sameSite: 'strict',                  // other websites cannot use the cookie
+    maxAge: 2 * 60 * 60 * 1000,          // logged out after 2 hours
+  },
 }));
 
 // Only lets the request continue if an admin is logged in
@@ -31,25 +42,16 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Checks the "Report a Problem" form. Returns an object of errors (empty = valid).
-function validateRequest(body) {
-  const errors = {};
-  const title = (body.title || '').trim();
-  const room = (body.room || '').trim();
-  const description = (body.description || '').trim();
-  const name = (body.reporter_name || '').trim();
-  const email = (body.email || '').trim().toLowerCase();
+// ---------- Helpers ----------
+function findRequest(id) {
+  return db.prepare('SELECT * FROM requests WHERE id = ?').get(id);
+}
 
-  if (title.length < 5 || title.length > 100) errors.title = 'Title must be 5 to 100 characters.';
-  if (!BUILDINGS.includes(body.building)) errors.building = 'Please choose a valid building.';
-  if (room === '') errors.room = 'Room number is required.';
-  if (!CATEGORIES.includes(body.category)) errors.category = 'Please choose a valid category.';
-  if (description.length < 10) errors.description = 'Description must be at least 10 characters.';
-  if (name === '') errors.reporter_name = 'Your name is required.';
-  if (!email.endsWith('@msa.edu.eg') || email.length <= '@msa.edu.eg'.length) {
-    errors.email = 'Email must be a university email ending with @msa.edu.eg.';
-  }
-  return errors;
+// The reporter's email is private: only a logged-in admin receives it.
+function hideEmail(row, req) {
+  if (req.session.admin) return row;
+  const { email, ...publicFields } = row;
+  return publicFields;
 }
 
 // ---------- J1: Browse / search / filter ----------
@@ -58,81 +60,107 @@ app.get('/api/requests', (req, res) => {
   let sql = 'SELECT * FROM requests WHERE 1=1';
   const params = [];
 
-  if (req.query.search) {
+  const search = cleanText(req.query.search);
+  if (search) {
     sql += ' AND (title LIKE ? OR description LIKE ? OR room LIKE ?)';
-    const word = '%' + req.query.search + '%';
+    const word = '%' + search + '%';
     params.push(word, word, word);
   }
-  if (req.query.building) { sql += ' AND building = ?'; params.push(req.query.building); }
-  if (req.query.category) { sql += ' AND category = ?'; params.push(req.query.category); }
-  if (req.query.status)   { sql += ' AND status = ?';   params.push(req.query.status); }
+  for (const column of ['building', 'category', 'status']) {
+    const value = cleanText(req.query[column]);
+    if (value) {
+      sql += ` AND ${column} = ?`;       // column comes from our own list, never from the user
+      params.push(value);
+    }
+  }
 
   sql += ' ORDER BY id DESC';
   const rows = db.prepare(sql).all(...params);   // "?" placeholders protect against SQL injection
-  res.json(rows);
+  res.json(rows.map((row) => hideEmail(row, req)));
 });
 
 // GET /api/requests/5  -> one request
 app.get('/api/requests/:id', (req, res) => {
-  const row = db.prepare('SELECT * FROM requests WHERE id = ?').get(req.params.id);
+  const row = findRequest(req.params.id);
   if (!row) return res.status(404).json({ error: 'Request not found.' });
-  res.json(row);
+  res.json(hideEmail(row, req));
 });
 
 // ---------- J2: Create a request ----------
 app.post('/api/requests', (req, res) => {
-  const errors = validateRequest(req.body);
+  const { data, errors } = validateNewRequest(req.body);
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({ errors });          // nothing is saved
   }
 
   const now = new Date().toISOString();
-  const b = req.body;
   const result = db.prepare(`
     INSERT INTO requests
       (title, building, room, category, description, reporter_name, email, status, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)
-  `).run(b.title.trim(), b.building, b.room.trim(), b.category, b.description.trim(),
-         b.reporter_name.trim(), b.email.trim().toLowerCase(), now, now);
+  `).run(data.title, data.building, data.room, data.category, data.description,
+         data.reporter_name, data.email, now, now);
 
-  const created = db.prepare('SELECT * FROM requests WHERE id = ?').get(result.lastInsertRowid);
-  res.status(201).json(created);
+  res.status(201).json(hideEmail(findRequest(result.lastInsertRowid), req));
 });
 
 // ---------- J3: Admin updates status + note ----------
 app.patch('/api/requests/:id', requireAdmin, (req, res) => {
-  const row = db.prepare('SELECT * FROM requests WHERE id = ?').get(req.params.id);
+  const row = findRequest(req.params.id);
   if (!row) return res.status(404).json({ error: 'Request not found.' });
 
-  const status = req.body.status;
-  const note = (req.body.admin_note || '').trim();
+  const { data, errors } = validateUpdate(req.body);
+  if (Object.keys(errors).length > 0) return res.status(400).json({ errors });
 
-  if (!STATUSES.includes(status)) {
-    return res.status(400).json({ errors: { status: 'Status must be open, in-progress or resolved.' } });
-  }
-  if (note.length > 300) {
-    return res.status(400).json({ errors: { admin_note: 'Note must be at most 300 characters.' } });
+  // Business rule: the status cannot go backwards
+  if (!canChangeStatus(row.status, data.status)) {
+    return res.status(409).json({ error: `A request cannot go back from ${row.status} to ${data.status}.` });
   }
 
-  const now = new Date().toISOString();
   db.prepare('UPDATE requests SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?')
-    .run(status, note || null, now, req.params.id);
+    .run(data.status, data.admin_note || null, new Date().toISOString(), row.id);
+  res.json(findRequest(row.id));
+});
 
-  const updated = db.prepare('SELECT * FROM requests WHERE id = ?').get(req.params.id);
-  res.json(updated);
+// Admin deletes a request (for example a duplicate or a fake report)
+app.delete('/api/requests/:id', requireAdmin, (req, res) => {
+  const result = db.prepare('DELETE FROM requests WHERE id = ?').run(req.params.id);
+  if (result.changes === 0) return res.status(404).json({ error: 'Request not found.' });
+  res.status(204).end();                              // 204 = done, nothing to send back
 });
 
 // ---------- Admin login / logout ----------
+// After 5 wrong passwords, login is blocked for 1 minute (stops password guessing)
+const MAX_FAILED_LOGINS = 5;
+const BLOCK_TIME = 60 * 1000;
+let failedLogins = 0;
+let blockedUntil = 0;
+
 app.post('/api/login', (req, res) => {
-  const { username, password } = req.body;
-  const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get(username || '');
+  if (Date.now() < blockedUntil) {
+    return res.status(429).json({ error: 'Too many wrong attempts. Try again in one minute.' });
+  }
+
+  const username = cleanText(req.body.username);
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get(username);
 
   // compare the typed password with the stored hash
-  if (!admin || !bcrypt.compareSync(password || '', admin.password_hash)) {
+  if (!admin || !bcrypt.compareSync(password, admin.password_hash)) {
+    failedLogins++;
+    if (failedLogins >= MAX_FAILED_LOGINS) {
+      blockedUntil = Date.now() + BLOCK_TIME;
+      failedLogins = 0;
+    }
     return res.status(401).json({ error: 'Wrong username or password.' });
   }
-  req.session.admin = admin.username;
-  res.json({ username: admin.username });
+
+  failedLogins = 0;
+  req.session.regenerate((err) => {                   // new session id after login
+    if (err) return res.status(500).json({ error: 'Could not log in.' });
+    req.session.admin = admin.username;
+    res.json({ username: admin.username });
+  });
 });
 
 app.post('/api/logout', (req, res) => {
@@ -144,6 +172,32 @@ app.get('/api/me', (req, res) => {
   res.json({ admin: req.session.admin || null });
 });
 
-app.listen(PORT, () => {
-  console.log(`CampusFix is running at http://localhost:${PORT}`);
+// ---------- Controlled errors (always JSON, never the internal details) ----------
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'This API address does not exist.' });
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request body is not valid JSON.' });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'The request body is too large.' });
+  }
+  console.error(err);                                 // details only in the server terminal
+  res.status(500).json({ error: 'Something went wrong on the server.' });
+});
+
+// ---------- Start ----------
+const server = app.listen(PORT, () => {
+  console.log(`CampusFix is running at http://localhost:${PORT}  (process ${process.pid})`);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use. Another copy of CampusFix may still be running - close it first.`);
+  } else {
+    console.error(err);
+  }
+  process.exit(1);
 });

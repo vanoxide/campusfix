@@ -1,7 +1,14 @@
 node_modules/
-campusfix.db
+
+# Passwords and data stay on this computer
+.env
+*.db
 *.db-journal
+
+# Submitted separately, not part of the source code
 *.pdf
 *.zip
+*.docx
+*.pptx
 DISCUSSION_GUIDE.md
 CampusFix_GitHub_Link.txt

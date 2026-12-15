@@ -9,4 +9,6 @@ console.table(db.prepare(
 ).all());
 
 console.log('\n=== admins table (only the hash is stored, never the password) ===');
-console.table(db.prepare('SELECT id, username, password_hash FROM admins').all());
+console.table(db.prepare(
+  `SELECT id, username, substr(password_hash, 1, 7) || '...' AS password_hash FROM admins`
+).all());

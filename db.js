@@ -2,13 +2,13 @@
 // Opens the SQLite database file, creates the tables if they do not exist,
 // and adds one admin account + a few sample requests the first time.
 
-const path = require('path');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcryptjs');
+const { DB_FILE, ADMIN_PASSWORD } = require('./config');
 
 // The database is a single file next to this script.
 // Because it is a file, the data is still there after the server restarts.
-const db = new Database(path.join(__dirname, 'campusfix.db'));
+const db = new Database(DB_FILE);
 
 // 1) Create the tables
 db.exec(`
@@ -34,18 +34,19 @@ db.exec(`
   );
 `);
 
-// 2) Create the default admin account (only if there is no admin yet)
-const adminCount = db.prepare('SELECT COUNT(*) AS n FROM admins').get().n;
-if (adminCount === 0) {
+// 2) Create the admin account, or update it if the password in .env was changed
+const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get('admin');
+if (!admin) {
   // We never store the plain password, only its bcrypt hash.
-  const hash = bcrypt.hashSync('admin123', 10);
-  db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)').run('admin', hash);
-  console.log('Created default admin -> username: admin  password: admin123');
+  db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)')
+    .run('admin', bcrypt.hashSync(ADMIN_PASSWORD, 10));
+} else if (!bcrypt.compareSync(ADMIN_PASSWORD, admin.password_hash)) {
+  db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?')
+    .run(bcrypt.hashSync(ADMIN_PASSWORD, 10), admin.id);
 }
 
-// 3) Add sample requests (only if the table is empty)
-const requestCount = db.prepare('SELECT COUNT(*) AS n FROM requests').get().n;
-if (requestCount === 0) {
+// 3) Add sample requests (only the first time, when the admin did not exist yet)
+if (!admin) {
   const insert = db.prepare(`
     INSERT INTO requests
       (title, building, room, category, description, reporter_name, email, status, admin_note, created_at, updated_at)
