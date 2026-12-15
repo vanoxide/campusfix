@@ -95,6 +95,7 @@ scripts/              Show database, reset database, record evidence
 tests/                api-test.js, ui-test.js
 evidence/             Results: ui, http, quality, security, diagnosis
 TESTING.md            What was tested and where the evidence is
+DEMO_SCRIPT.md        Steps for the demo
 ```
 
 ## API
