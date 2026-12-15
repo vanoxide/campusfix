@@ -1,0 +1,427 @@
+CampusFix - HTTP requests, responses and stored rows, recorded by tests/api-test.js
+
+
+===== J1.1 list returns 200 and all sample requests =====
+
+> GET /api/requests
+< 200 OK   application/json; charset=utf-8
+  [{"id":5,"title":"Lab PC has no internet","building":"D","room":"D015","category":"IT/AV","description":"PC number 12 in lab D015 cannot connect to the network.","reporter_name":"Nour Ahmed","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"},{"id":4,"title":"Lights flickering","building":"B","room":"B101","category":"Electrical","description":"Ceiling lights in B101 keep flickering during lectures.","reporter_name":"Omar Hassan","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"},{"id":3,"title":"Broken chair in lab","building":"C","room":"C301","category":"Furniture
+
+
+===== J1.2 filter by status and building returns exactly #4 and #1 =====
+
+> GET /api/requests?status=open&building=B
+< 200 OK   application/json; charset=utf-8
+  [{"id":4,"title":"Lights flickering","building":"B","room":"B101","category":"Electrical","description":"Ceiling lights in B101 keep flickering during lectures.","reporter_name":"Omar Hassan","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"},{"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"}]
+
+
+===== J1.3 search "projector" returns exactly #1 =====
+
+> GET /api/requests?search=projector
+< 200 OK   application/json; charset=utf-8
+  [{"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"}]
+
+
+===== J1.4 search without a match returns an empty list =====
+
+> GET /api/requests?search=elevator
+< 200 OK   application/json; charset=utf-8
+  []
+
+
+===== J1.5 one request: 200 if it exists, 404 if not =====
+
+> GET /api/requests/1
+< 200 OK   application/json; charset=utf-8
+  {"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"}
+
+> GET /api/requests/99999
+< 404 Not Found   application/json; charset=utf-8
+  {"error":"Request not found."}
+
+
+===== J2.1 valid request returns 201 and the row is stored =====
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":6,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.825Z","updated_at":"2026-12-15T11:04:28.825Z"}
+  DATABASE after create: {"id":6,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.825Z","updated_at":"2026-12-15T11:04:28.825Z"}
+
+
+===== J2.2 each invalid field returns 400 with its own error, and nothing is stored =====
+
+> POST /api/requests
+  body: {"title":"","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"title":"Title must be 5 to 100 characters."}}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"Z","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"building":"Please choose a valid building."}}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"   ","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"room":"Room number is required (at most 20 characters)."}}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"Food","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"category":"Please choose a valid category."}}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"short","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"description":"Description must be 10 to 1000 characters."}}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"reporter_name":"Your name is required (at most 100 characters)."}}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"someone@example.com"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"email":"Email must be a university email ending with @msa.edu.eg."}}
+
+
+===== J2.3 title length limits: 4 no, 5 yes, 100 yes, 101 no =====
+
+> POST /api/requests
+  body: {"title":"xxxx","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"title":"Title must be 5 to 100 characters."}}
+
+> POST /api/requests
+  body: {"title":"xxxxx","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":7,"title":"xxxxx","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.845Z","updated_at":"2026-12-15T11:04:28.845Z"}
+
+> POST /api/requests
+  body: {"title":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":8,"title":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.855Z","updated_at":"2026-12-15T11:04:28.855Z"}
+
+> POST /api/requests
+  body: {"title":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"title":"Title must be 5 to 100 characters."}}
+
+
+===== J2.4 REGRESSION: a number as title returns 400, not a server error (500) =====
+
+> POST /api/requests
+  body: {"title":12345,"building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"title":"Title must be 5 to 100 characters."}}
+
+
+===== J2.5 data is still there after the server process is stopped and started again =====
+
+> POST /api/requests
+  body: {"title":"Restart test","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":9,"title":"Restart test","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.866Z","updated_at":"2026-12-15T11:04:28.866Z"}
+
+  Server stopped: the connection is refused
+  Server started again as a new process
+
+> GET /api/requests/9
+< 200 OK   application/json; charset=utf-8
+  {"id":9,"title":"Restart test","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.866Z","updated_at":"2026-12-15T11:04:28.866Z"}
+
+
+===== J3.1 without login, update and delete return 401 and change nothing =====
+
+> PATCH /api/requests/1
+  body: {"status":"resolved","admin_note":"x"}
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"You must be logged in as facilities staff."}
+
+> DELETE /api/requests/1
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"You must be logged in as facilities staff."}
+
+
+===== J3.2 login: wrong password 401, correct password 200 with a safe cookie =====
+
+> POST /api/login
+  body: (username and password hidden)
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"Wrong username or password."}
+
+> POST /api/login
+  body: (username and password hidden)
+< 200 OK   application/json; charset=utf-8
+  {"username":"admin"}
+
+
+===== J3.3 admin update returns 200 and the stored row changes =====
+  DATABASE before update: {"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","email":"youssef.adel@msa.edu.eg","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:28.738Z"}
+
+> PATCH /api/requests/1   [admin session]
+  body: {"status":"in-progress","admin_note":"Bulb ordered"}
+< 200 OK   application/json; charset=utf-8
+  {"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","email":"youssef.adel@msa.edu.eg","status":"in-progress","admin_note":"Bulb ordered","created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:29.112Z"}
+  DATABASE after update: {"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","email":"youssef.adel@msa.edu.eg","status":"in-progress","admin_note":"Bulb ordered","created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:29.112Z"}
+
+
+===== J3.4 invalid update values return 400, unknown request 404 =====
+
+> PATCH /api/requests/1   [admin session]
+  body: {"status":"done"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"status":"Status must be open, in-progress or resolved."}}
+
+> PATCH /api/requests/1   [admin session]
+  body: {"status":"in-progress","admin_note":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"admin_note":"Note must be at most 300 characters."}}
+
+> PATCH /api/requests/99999   [admin session]
+  body: {"status":"open"}
+< 404 Not Found   application/json; charset=utf-8
+  {"error":"Request not found."}
+
+
+===== J3.5 BUSINESS RULE: resolving needs a note =====
+
+> PATCH /api/requests/4   [admin session]
+  body: {"status":"resolved","admin_note":""}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"admin_note":"Write a short note explaining how the problem was resolved."}}
+
+
+===== J3.6 BUSINESS RULE: the status only moves forward =====
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":10,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.127Z","updated_at":"2026-12-15T11:04:29.127Z"}
+
+> PATCH /api/requests/10   [admin session]
+  body: {"status":"open","admin_note":"test"}
+< 200 OK   application/json; charset=utf-8
+  {"id":10,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"open","admin_note":"test","created_at":"2026-12-15T11:04:29.127Z","updated_at":"2026-12-15T11:04:29.136Z"}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":11,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.145Z","updated_at":"2026-12-15T11:04:29.145Z"}
+
+> PATCH /api/requests/11   [admin session]
+  body: {"status":"in-progress","admin_note":"test"}
+< 200 OK   application/json; charset=utf-8
+  {"id":11,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"in-progress","admin_note":"test","created_at":"2026-12-15T11:04:29.145Z","updated_at":"2026-12-15T11:04:29.155Z"}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":12,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.164Z","updated_at":"2026-12-15T11:04:29.164Z"}
+
+> PATCH /api/requests/12   [admin session]
+  body: {"status":"resolved","admin_note":"test"}
+< 200 OK   application/json; charset=utf-8
+  {"id":12,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"resolved","admin_note":"test","created_at":"2026-12-15T11:04:29.164Z","updated_at":"2026-12-15T11:04:29.173Z"}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":13,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.187Z","updated_at":"2026-12-15T11:04:29.187Z"}
+
+> PATCH /api/requests/13   [admin session]
+  body: {"status":"in-progress","admin_note":"setup"}
+< 200 OK   application/json; charset=utf-8
+  {"id":13,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"in-progress","admin_note":"setup","created_at":"2026-12-15T11:04:29.187Z","updated_at":"2026-12-15T11:04:29.196Z"}
+
+> PATCH /api/requests/13   [admin session]
+  body: {"status":"open","admin_note":"test"}
+< 409 Conflict   application/json; charset=utf-8
+  {"error":"A request cannot go back from in-progress to open."}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":14,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.206Z","updated_at":"2026-12-15T11:04:29.206Z"}
+
+> PATCH /api/requests/14   [admin session]
+  body: {"status":"in-progress","admin_note":"setup"}
+< 200 OK   application/json; charset=utf-8
+  {"id":14,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"in-progress","admin_note":"setup","created_at":"2026-12-15T11:04:29.206Z","updated_at":"2026-12-15T11:04:29.215Z"}
+
+> PATCH /api/requests/14   [admin session]
+  body: {"status":"in-progress","admin_note":"test"}
+< 200 OK   application/json; charset=utf-8
+  {"id":14,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"in-progress","admin_note":"test","created_at":"2026-12-15T11:04:29.206Z","updated_at":"2026-12-15T11:04:29.223Z"}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":15,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.233Z","updated_at":"2026-12-15T11:04:29.233Z"}
+
+> PATCH /api/requests/15   [admin session]
+  body: {"status":"in-progress","admin_note":"setup"}
+< 200 OK   application/json; charset=utf-8
+  {"id":15,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"in-progress","admin_note":"setup","created_at":"2026-12-15T11:04:29.233Z","updated_at":"2026-12-15T11:04:29.242Z"}
+
+> PATCH /api/requests/15   [admin session]
+  body: {"status":"resolved","admin_note":"test"}
+< 200 OK   application/json; charset=utf-8
+  {"id":15,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"resolved","admin_note":"test","created_at":"2026-12-15T11:04:29.233Z","updated_at":"2026-12-15T11:04:29.252Z"}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":16,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.260Z","updated_at":"2026-12-15T11:04:29.260Z"}
+
+> PATCH /api/requests/16   [admin session]
+  body: {"status":"resolved","admin_note":"setup"}
+< 200 OK   application/json; charset=utf-8
+  {"id":16,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"resolved","admin_note":"setup","created_at":"2026-12-15T11:04:29.260Z","updated_at":"2026-12-15T11:04:29.269Z"}
+
+> PATCH /api/requests/16   [admin session]
+  body: {"status":"open","admin_note":"test"}
+< 409 Conflict   application/json; charset=utf-8
+  {"error":"A request cannot go back from resolved to open."}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":17,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.279Z","updated_at":"2026-12-15T11:04:29.279Z"}
+
+> PATCH /api/requests/17   [admin session]
+  body: {"status":"resolved","admin_note":"setup"}
+< 200 OK   application/json; charset=utf-8
+  {"id":17,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"resolved","admin_note":"setup","created_at":"2026-12-15T11:04:29.279Z","updated_at":"2026-12-15T11:04:29.288Z"}
+
+> PATCH /api/requests/17   [admin session]
+  body: {"status":"in-progress","admin_note":"test"}
+< 409 Conflict   application/json; charset=utf-8
+  {"error":"A request cannot go back from resolved to in-progress."}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 201 Created   application/json; charset=utf-8
+  {"id":18,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"open","admin_note":null,"created_at":"2026-12-15T11:04:29.297Z","updated_at":"2026-12-15T11:04:29.297Z"}
+
+> PATCH /api/requests/18   [admin session]
+  body: {"status":"resolved","admin_note":"setup"}
+< 200 OK   application/json; charset=utf-8
+  {"id":18,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"resolved","admin_note":"setup","created_at":"2026-12-15T11:04:29.297Z","updated_at":"2026-12-15T11:04:29.306Z"}
+
+> PATCH /api/requests/18   [admin session]
+  body: {"status":"resolved","admin_note":"test"}
+< 200 OK   application/json; charset=utf-8
+  {"id":18,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg","status":"resolved","admin_note":"test","created_at":"2026-12-15T11:04:29.297Z","updated_at":"2026-12-15T11:04:29.315Z"}
+
+
+===== J3.7 admin delete returns 204 and the row is gone =====
+
+> DELETE /api/requests/5   [admin session]
+< 204 No Content   
+
+> DELETE /api/requests/5   [admin session]
+< 404 Not Found   application/json; charset=utf-8
+  {"error":"Request not found."}
+
+
+===== S1 SQL injection text is treated as normal search text =====
+
+> GET /api/requests?search='%20OR%201%3D1%20--
+< 200 OK   application/json; charset=utf-8
+  []
+
+> GET /api/requests?building='%20OR%201%3D1%20--
+< 200 OK   application/json; charset=utf-8
+  []
+
+
+===== S2 reporter email is hidden from the public and visible to the admin =====
+
+> GET /api/requests
+< 200 OK   application/json; charset=utf-8
+  [{"id":18,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"resolved","admin_note":"test","created_at":"2026-12-15T11:04:29.297Z","updated_at":"2026-12-15T11:04:29.315Z"},{"id":17,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","status":"resolved","admin_note":"setup","created_at":"2026-12-15T11:04:29.279Z","updated_at":"2026-12-15T11:04:29.288Z"},{"id":16,"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV"
+
+> GET /api/requests/1
+< 200 OK   application/json; charset=utf-8
+  {"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","status":"in-progress","admin_note":"Bulb ordered","created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:29.112Z"}
+
+> GET /api/requests/1   [admin session]
+< 200 OK   application/json; charset=utf-8
+  {"id":1,"title":"Projector not turning on","building":"B","room":"B204","category":"IT/AV","description":"The projector in B204 does not power on at all.","reporter_name":"Youssef Adel","email":"youssef.adel@msa.edu.eg","status":"in-progress","admin_note":"Bulb ordered","created_at":"2026-12-15T11:04:28.738Z","updated_at":"2026-12-15T11:04:29.112Z"}
+
+
+===== S3 the password is stored only as a bcrypt hash =====
+
+
+===== S4 errors are short JSON and do not show internal details =====
+
+> POST /api/requests
+  body: {"title":
+< 400 Bad Request   application/json; charset=utf-8
+  {"error":"The request body is not valid JSON."}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+< 413 Payload Too Large   application/json; charset=utf-8
+  {"error":"The request body is too large."}
+
+> GET /api/unknown
+< 404 Not Found   application/json; charset=utf-8
+  {"error":"This API address does not exist."}
+
+
+===== S5 security headers are sent =====
+
+> GET /api/me
+< 200 OK   application/json; charset=utf-8
+  {"admin":null}
+  Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+
+
+===== S6 after logout the old cookie does not work any more =====
+
+> POST /api/logout   [admin session]
+< 200 OK   application/json; charset=utf-8
+  {"message":"Logged out"}
+
+> PATCH /api/requests/1   [admin session]
+  body: {"status":"resolved","admin_note":"x"}
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"You must be logged in as facilities staff."}
+
+
+===== S7 login is blocked after 5 wrong passwords =====
+
+> POST /api/login
+  body: (username and password hidden)
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"Wrong username or password."}
+
+> POST /api/login
+  body: (username and password hidden)
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"Wrong username or password."}
+
+> POST /api/login
+  body: (username and password hidden)
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"Wrong username or password."}
+
+> POST /api/login
+  body: (username and password hidden)
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"Wrong username or password."}
+
+> POST /api/login
+  body: (username and password hidden)
+< 401 Unauthorized   application/json; charset=utf-8
+  {"error":"Wrong username or password."}
+
+> POST /api/login
+  body: (username and password hidden)
+< 429 Too Many Requests   application/json; charset=utf-8
+  {"error":"Too many wrong attempts. Try again in one minute."}

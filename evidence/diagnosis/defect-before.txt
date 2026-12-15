@@ -1,0 +1,45 @@
+BEFORE THE FIX - commit 9707c09
+
+>>> POST /api/requests with a NUMBER as the title: {"title":12345}
+HTTP/1.1 500 Internal Server Error
+X-Powered-By: Express
+Content-Security-Policy: default-src 'none'
+X-Content-Type-Options: nosniff
+Content-Type: text/html; charset=utf-8
+Content-Length: 1349
+Date: Tue, 15 Dec 2026 10:58:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>TypeError: (body.title || &quot;&quot;).trim is not a function<br> &nbsp; &nbsp;at validateRequest (<project folder>\server.js:37:36)<br> &nbsp; &nbsp;at <project folder>\server.js:84:18<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (<project folder>\node_modules\express\lib\router\layer.js:95:5)<br> &nbsp; &nbsp;at next (<project folder>\node_modules\express\lib\router\route.js:149:13)<br> &nbsp; &nbsp;at Route.dispatch (<project folder>\node_modules\express\lib\router\route.js:119:3)<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (<project folder>\node_modules\express\lib\router\layer.js:95:5)<br> &nbsp; &nbsp;at <project folder>\node_modules\express\lib\router\index.js:284:15<br> &nbsp; &nbsp;at router.process_params (<project folder>\node_modules\express\lib\router\index.js:346:12)<br> &nbsp; &nbsp;at next (<project folder>\node_modules\express\lib\router\index.js:280:10)<br> &nbsp; &nbsp;at session (<project folder>\node_modules\express-session\index.js:494:7)</pre>
+</body>
+</html>
+
+>>> POST /api/requests with broken JSON: {"title":
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Security-Policy: default-src 'none'
+X-Content-Type-Options: nosniff
+Content-Type: text/html; charset=utf-8
+Content-Length: 1089
+Date: Tue, 15 Dec 2026 10:58:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>SyntaxError: Unexpected end of JSON input<br> &nbsp; &nbsp;at JSON.parse (&lt;anonymous&gt;)<br> &nbsp; &nbsp;at parse (<project folder>\node_modules\body-parser\lib\types\json.js:96:19)<br> &nbsp; &nbsp;at <project folder>\node_modules\body-parser\lib\read.js:146:18<br> &nbsp; &nbsp;at AsyncResource.runInAsyncScope (node:async_hooks:228:14)<br> &nbsp; &nbsp;at invokeCallback (<project folder>\node_modules\raw-body\index.js:238:16)<br> &nbsp; &nbsp;at done (<project folder>\node_modules\raw-body\index.js:227:7)<br> &nbsp; &nbsp;at IncomingMessage.onEnd (<project folder>\node_modules\raw-body\index.js:287:7)<br> &nbsp; &nbsp;at IncomingMessage.emit (node:events:508:28)<br> &nbsp; &nbsp;at endReadableNT (node:internal/streams/readable:1729:12)<br> &nbsp; &nbsp;at process.processTicksAndRejections (node:internal/process/task_queues:90:21)</pre>
+</body>
+</html>

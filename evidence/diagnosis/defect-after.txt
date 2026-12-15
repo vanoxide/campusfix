@@ -1,0 +1,26 @@
+AFTER THE FIX - same two requests (recorded by tests J2.4 and S4)
+===== J2.4 REGRESSION: a number as title returns 400, not a server error (500) =====
+
+> POST /api/requests
+  body: {"title":12345,"building":"B","room":"B305","category":"IT/AV","description":"The HDMI cable for the projector is missing.","reporter_name":"Test Student","email":"test.student@msa.edu.eg"}
+< 400 Bad Request   application/json; charset=utf-8
+  {"errors":{"title":"Title must be 5 to 100 characters."}}
+
+
+===== S4 errors are short JSON and do not show internal details =====
+
+> POST /api/requests
+  body: {"title":
+< 400 Bad Request   application/json; charset=utf-8
+  {"error":"The request body is not valid JSON."}
+
+> POST /api/requests
+  body: {"title":"Projector cable missing","building":"B","room":"B305","category":"IT/AV","description":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+< 413 Payload Too Large   application/json; charset=utf-8
+  {"error":"The request body is too large."}
+
+> GET /api/unknown
+< 404 Not Found   application/json; charset=utf-8
+  {"error":"This API address does not exist."}
+
+

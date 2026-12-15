@@ -1,0 +1,22 @@
+ui-test - 2026-12-15T11:04:51.995Z - Node v24.14.1
+
+✔ J1 list, filter, search and "No requests found" (1844.4992ms)
+✔ J1 a slow older answer does not replace a newer one (2069.3509ms)
+✔ Layout: 3 columns wide, 2 medium, 1 narrow, no sideways scrolling (8472.8776ms)
+✔ J2 wrong data shows errors next to the fields and focuses the first one (626.0851ms)
+✔ J2 the form can be completed with the keyboard only (1231.4864ms)
+✔ Skip link is the first thing a keyboard user reaches (530.1802ms)
+✔ Security: HTML typed into a title is shown as text and does not run (564.4584ms)
+✔ J3 a visitor has no update panel and does not see the email (556.3111ms)
+✔ J3 admin logs in, resolves a request with a note, and the list shows it (1980.23ms)
+✔ Accessibility: no violations on any page (3064.3369ms)
+✔ J3 admin deletes a request and it leaves the list (585.8325ms)
+✔ Server off: the page shows a clear message instead of breaking (574.9612ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22384.6443

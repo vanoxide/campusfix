@@ -1,0 +1,10 @@
+Do the tests really find mistakes? (2026-12-15)
+The code was broken on purpose, one line at a time, and the tests were run again. Each change was undone afterwards.
+
+Change made on purpose                                          Test that failed
+--------------------------------------------------------------  ------------------------------------------------
+validation.js: allow every status change                        J3.6 BUSINESS RULE: the status only moves forward
+validation.js: old text check (crashes on numbers)              J2.4 REGRESSION: a number as title returns 400
+server.js: no login check on DELETE                             J3.1 without login, update and delete return 401
+server.js: send the email to everybody                          S2 reporter email is hidden from the public
+list.js: do not ignore older answers                            J1 a slow older answer does not replace a newer one

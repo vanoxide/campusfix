@@ -1,0 +1,11 @@
+Accessibility scan AFTER the fixes (axe-core, Microsoft Edge)
+
+index.html - 0 violation type(s), 38 checks passed
+
+new.html - 0 violation type(s), 35 checks passed
+
+login.html - 0 violation type(s), 34 checks passed
+
+request.html?id=2 - 0 violation type(s), 36 checks passed
+
+request.html?id=6 - 0 violation type(s), 36 checks passed

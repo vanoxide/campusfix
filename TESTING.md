@@ -1,89 +1,94 @@
-# CampusFix – Testing Evidence
+# CampusFix – Testing
 
-Two kinds of testing were done:
-1. **Automatic API tests** – `tests/api-test.js` (run with `npm test` while the server is running).
-   The output of the last run is saved in `tests/test-results.txt` → **19 passed, 0 failed**.
-2. **Manual tests in the browser** – screenshots, raw HTTP responses and database snapshots in the `evidence/` folder.
+| Command | What it tests | Last result |
+|---------|---------------|-------------|
+| `npm test` | API, stored data, business rules, security | 24 passed, 0 failed |
+| `npm run test:ui` | Pages in Microsoft Edge, keyboard, layout, accessibility | 12 passed, 0 failed |
 
----
+Full output: `evidence/quality/api-test-results.txt` and `ui-test-results.txt`.
+A correct status code alone does not prove the result, so the API tests also **read the database file directly**
+to check what was really stored.
 
-## J1 – Browse / search / filter
+## Evidence folders
 
-| # | Test | Expected | Result |
-|---|------|----------|--------|
-| 1.1 | `GET /api/requests` | 200 + list of requests | PASS |
-| 1.2 | `GET /api/requests?status=open&building=B` | 200, only open requests in building B | PASS |
-| 1.3 | `GET /api/requests?search=projector` | only requests containing "projector" | PASS |
-| 1.4 | Search for a word that does not exist | empty list, page shows "No requests found." | PASS |
-| 1.5 | `GET /api/requests/1` | 200 + the request | PASS |
-| 1.6 | `GET /api/requests/99999` | 404 | PASS |
-| 1.7 | Open the list on desktop and mobile width | 3 columns on desktop, 1 column on mobile | PASS (screenshots) |
+| Folder | Contents |
+|--------|----------|
+| `evidence/ui/` | Screenshots of J1, J2 and J3 |
+| `evidence/http/` | Every request and response, and the database rows before/after |
+| `evidence/quality/` | Test results, accessibility before/after, check that the tests can fail |
+| `evidence/security/` | Threats, controls and the tests that verify them |
+| `evidence/diagnosis/` | The two diagnosis cases below |
 
-## J2 – Create a request
+## J1 – Browse
 
-| # | Test | Expected | Result |
-|---|------|----------|--------|
-| 2.1 | POST valid request | 201 Created, status "open" | PASS |
-| 2.2 | POST with email `someone@gmail.com` | 400, `errors.email` | PASS |
-| 2.3 | POST with empty title | 400, `errors.title` | PASS |
-| 2.4 | POST with category "Food" | 400, `errors.category` | PASS |
-| 2.5 | POST with description "short" | 400, `errors.description` | PASS |
-| 2.6 | Submit empty form in the browser | error message under every field | PASS (screenshot) |
-| 2.7 | Restart the server, open the new request | request is still there (saved in SQLite) | PASS |
+| Test | Expected |
+|------|----------|
+| J1.1 List | 200, all 5 sample requests |
+| J1.2 `?status=open&building=B` | exactly #4 and #1 |
+| J1.3 `?search=projector` | exactly #1 |
+| J1.4 Search without a match | empty list, page shows "No requests found." |
+| J1.5 One request | 200, or 404 if it does not exist |
+| UI: slow older answer | does not replace the newer answer |
 
-## J3 – Admin updates a request
+## J2 – Submit
 
-| # | Test | Expected | Result |
-|---|------|----------|--------|
-| 3.1 | PATCH without logging in | 401 Unauthorized | PASS |
-| 3.2 | Login with wrong password | 401 | PASS |
-| 3.3 | Login with `admin` / `admin123` | 200 + session cookie | PASS |
-| 3.4 | PATCH as admin: status `in-progress`, note "Cable ordered" | 200 + updated record | PASS |
-| 3.5 | PATCH with status "done" | 400 | PASS |
-| 3.6 | GET the request after the update | new status + note are stored | PASS |
-| 3.7 | In the browser: log in, open request #6, set Resolved + "AC gas refilled and filter cleaned" | badge changes to Resolved, note and "Last updated" shown | PASS (screenshot) |
+| Test | Expected |
+|------|----------|
+| J2.1 Valid request | 201, the row is stored with status `open` |
+| J2.2 Each of the 7 fields wrong | 400 with an error for that field, number of rows unchanged |
+| J2.3 Title with 4 / 5 / 100 / 101 characters | 400 / 201 / 201 / 400 |
+| J2.4 Number instead of text | 400 (regression test for the defect below) |
+| J2.5 Stop and start the server | connection refused while stopped, request still there afterwards |
+| UI: wrong data | message next to each field, focus on the first wrong one |
 
----
+## J3 – Update
 
-## Evidence files (`evidence/` folder)
+| Test | Expected |
+|------|----------|
+| J3.1 Update/delete without login | 401, row unchanged |
+| J3.2 Login | wrong password 401, correct 200 |
+| J3.3 Update | 200, stored status, note and date changed |
+| J3.4 Invalid values | 400; unknown request 404 |
+| J3.5 **Business rule:** resolve without a note | 400, still open |
+| J3.6 **Business rule:** all 9 status changes | forward 200, backward 409 and row unchanged |
+| J3.7 Delete | 204, the row is gone |
 
-### Raw HTTP requests and responses
-`evidence/api-requests-and-responses.txt` shows every request with its full response (status line, headers, JSON):
+## Accessibility and compatibility
 
-| Request | Status |
-|---------|--------|
-| `GET /api/requests?status=open&building=B` | 200 OK |
-| `GET /api/requests?search=projector` | 200 OK |
-| `GET /api/requests/1` | 200 OK |
-| `GET /api/requests/999` | 404 Not Found |
-| `POST /api/requests` (valid) | 201 Created |
-| `POST /api/requests` (empty title, bad category, short description, gmail) | 400 Bad Request |
-| `PATCH /api/requests/1` without login | 401 Unauthorized |
-| `POST /api/login` wrong password | 401 Unauthorized |
-| `POST /api/login` correct password | 200 OK + session cookie |
-| `PATCH /api/requests/1` as admin | 200 OK |
-| `PATCH /api/requests/1` invalid status | 400 Bad Request |
-| `GET /api/requests/1` after update | 200 OK, new status + note |
+- **Automatic scan (axe-core):** before: missing labels on 3 filters, low contrast on badges, wrong heading order.
+  After: 0 violations on every page. See `accessibility-before.txt` and `accessibility-after.txt`.
+- **Keyboard:** the report form can be completed without a mouse; visible focus; "Skip to content" link.
+- **Widths:** 1280, 768, 375 and 320 px without sideways scrolling.
+- **Browser:** tested in Microsoft Edge. **Not tested** in Firefox or Safari, or with a real screen reader.
 
-### Database before / after the J3 update
-- `evidence/j3-db-before-update.txt`: request #6 is `open` with no note
-- `evidence/j3-db-after-update.txt`: request #6 is `resolved` with note "AC gas refilled and filter cleaned" and a new `updated_at`
-- Both files also show that the `admins` table stores only a bcrypt hash, never the password.
+## Security
 
-### Screenshots
-| File | What it shows |
-|------|---------------|
-| `j1-01-list-desktop.jpg` | Request list on desktop (cards in a grid) |
-| `j1-02-list-mobile.jpg` | Same list on a phone-width screen (one column) |
-| `j1-03-filter-open-building-B.jpg` | Filter Building B + Open: only #4 and #1 |
-| `j1-04-search-projector.jpg` | Search "projector" |
-| `j1-05-no-results.jpg` | Search with no match: "No requests found." |
-| `j1-06-details-mobile.jpg` | Details page on mobile, not logged in, so no update panel |
-| `j2-01-form-errors.jpg` | Short title + gmail address: server errors shown next to the fields |
-| `j2-02-success-message.jpg` | Fixed data: "Request #6 was submitted successfully." |
-| `j2-03-new-request-in-list.jpg` | #6 appears at the top of the list as Open |
-| `j2-04-after-server-restart.jpg` | Server stopped and started again: #6 is still there |
-| `j3-01-login-wrong-password.jpg` | Wrong password rejected |
-| `j3-02-admin-update-panel.jpg` | Logged in as admin: update panel, Resolved + note |
-| `j3-03-after-update-details.jpg` | After saving: Resolved badge, staff note, "Request updated." |
-| `j3-04-after-update-list.jpg` | List shows #6 as Resolved |
+See `evidence/security/README.md` for the threats, controls and tests S1–S7.
+
+## Diagnosis cases
+
+### 1. Defect found and fixed
+- **Symptom:** sending a number as the title gave `500 Internal Server Error` and showed file paths.
+- **Evidence:** `evidence/diagnosis/defect-before.txt` – `TypeError: (body.title || "").trim is not a function`.
+- **Cause:** the code assumed every value is text. A number has no `trim()`.
+- **Fix:** `cleanText()` in `validation.js` accepts only text, and an error handler in `server.js` hides internal details.
+- **After:** `evidence/diagnosis/defect-after.txt` – 400 with a clear message. Test J2.4 stops it from coming back.
+
+### 2. Evidence that was not enough
+- **Symptom:** after "restarting" the server, the saved request still opened with 200, but the start command had failed.
+- **Why this was not enough:** the 200 looked like proof that the data survives a restart. It could also mean that the
+  old server never stopped. `EADDRINUSE` says that port 3000 is taken, not who is using it.
+- **Further evidence needed:** the process number that owns the port, before and after.
+- **Result:** it was the same process, so no restart had happened and the test proved nothing. After really stopping it
+  (connection refused) and starting a new process, the data was still there.
+- **Improvement:** the server prints its process number and a clear "port in use" message, and test J2.5 checks that the
+  server is off before starting it again. See `evidence/diagnosis/restart-evidence.txt`.
+
+## Open points
+
+| Point | Next action |
+|-------|-------------|
+| Sessions are kept in memory, so a restart logs the admin out | Store sessions in SQLite |
+| The login block counts all visitors together, so someone could lock the admin out for a minute | Count per address |
+| A request resolved by mistake cannot be reopened | Add a "reopen" action with a reason |
+| Firefox, Safari and screen readers not tested | Test them manually |

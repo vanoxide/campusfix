@@ -1,0 +1,34 @@
+api-test - 2026-12-15T11:04:29.579Z - Node v24.14.1
+
+✔ J1.1 list returns 200 and all sample requests (225.3211ms)
+✔ J1.2 filter by status and building returns exactly #4 and #1 (2.8608ms)
+✔ J1.3 search "projector" returns exactly #1 (1.2796ms)
+✔ J1.4 search without a match returns an empty list (1.1299ms)
+✔ J1.5 one request: 200 if it exists, 404 if not (2.2016ms)
+✔ J2.1 valid request returns 201 and the row is stored (18.1006ms)
+✔ J2.2 each invalid field returns 400 with its own error, and nothing is stored (6.4229ms)
+✔ J2.3 title length limits: 4 no, 5 yes, 100 yes, 101 no (20.5115ms)
+✔ J2.4 REGRESSION: a number as title returns 400, not a server error (500) (0.7635ms)
+✔ J2.5 data is still there after the server process is stopped and started again (150.2546ms)
+✔ J3.1 without login, update and delete return 401 and change nothing (6.7311ms)
+✔ J3.2 login: wrong password 401, correct password 200 with a safe cookie (88.922ms)
+✔ J3.3 admin update returns 200 and the stored row changes (11.0307ms)
+✔ J3.4 invalid update values return 400, unknown request 404 (2.8065ms)
+✔ J3.5 BUSINESS RULE: resolving needs a note (1.4156ms)
+✔ J3.6 BUSINESS RULE: the status only moves forward (197.4089ms)
+✔ J3.7 admin delete returns 204 and the row is gone (9.7155ms)
+✔ S1 SQL injection text is treated as normal search text (1.9436ms)
+✔ S2 reporter email is hidden from the public and visible to the admin (3.1185ms)
+✔ S3 the password is stored only as a bcrypt hash (0.3989ms)
+✔ S4 errors are short JSON and do not show internal details (2.6222ms)
+✔ S5 security headers are sent (0.6632ms)
+✔ S6 after logout the old cookie does not work any more (1.1896ms)
+✔ S7 login is blocked after 5 wrong passwords (215.757ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1025.4948

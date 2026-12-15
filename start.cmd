@@ -13,7 +13,7 @@ if errorlevel 1 (
 rem 2) Install the packages the first time
 if not exist node_modules (
   echo Installing packages, please wait...
-  call npm install
+  call npm install --omit=dev
   if errorlevel 1 (
     echo npm install failed.
     pause
@@ -21,7 +21,8 @@ if not exist node_modules (
   )
 )
 
-rem 3) Open the browser and start the server
+rem 3) Open the browser and start the server.
+rem    The first start creates .env with the admin password (shown below).
 echo Starting CampusFix at http://localhost:3000  (close this window or press Ctrl+C to stop)
 start "" /min cmd /c "timeout /t 2 >nul & start http://localhost:3000"
 node server.js

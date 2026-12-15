@@ -1,0 +1,19 @@
+Reproduced on commit 9707c09, 2026-12-15
+
+STEP 1 - The first evidence (not enough)
+The old server was not really stopped. 'Restart' command: node server.js
+Error: listen EADDRINUSE: address already in use :::3000
+  code: 'EADDRINUSE',
+  port: 3000
+Then the saved request was opened:
+GET /api/requests/1 -> 200
+
+STEP 2 - Further evidence: which process owns port 3000?
+netstat -ano  ->  port 3000 LISTENING, process 20320   (the process from before the 'restart' was 20320)
+
+STEP 3 - Stop that process, check that the server is off, start again
+GET while stopped -> curl error 7 (7 = connection refused)
+port 3000 LISTENING, new process 4112
+GET /api/requests/1 -> 200
+
+Automated since then: test J2.5 checks that the connection is refused between stop and start.
