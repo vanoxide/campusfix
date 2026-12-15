@@ -13,9 +13,9 @@ if errorlevel 1 (
 rem 2) Install the packages the first time
 if not exist node_modules (
   echo Installing packages, please wait...
-  call npm install --omit=dev
+  call npm ci --omit=dev
   if errorlevel 1 (
-    echo npm install failed.
+    echo Installing the packages failed.
     pause
     exit /b 1
   )
